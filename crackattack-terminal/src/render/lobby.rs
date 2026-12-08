@@ -17,13 +17,13 @@ pub(crate) struct LobbyView {
 }
 
 impl LobbyView {
-    /// The block of at most `room` lines: who we are, the others (as many as fit, then how
+    /// The block of at most `room` lines: a heading, the others (as many as fit, then how
     /// many more), and the notice last. Empty when `room` is 0.
     pub(crate) fn lines(&self, room: usize) -> Vec<String> {
         if room == 0 {
             return Vec::new();
         }
-        let mut out = vec![format!("Online: \x1b[1m{}\x1b[22m", self.name)];
+        let mut out = vec!["\x1b[1mOther players online\x1b[22m".to_string()];
         let notice_rows = usize::from(self.notice.is_some() && room > 1);
         let slots = room.saturating_sub(1 + notice_rows);
         let shown = if self.others.len() > slots { slots.saturating_sub(1) } else { self.others.len() };
@@ -81,7 +81,7 @@ mod tests {
             }
         }
         let lines = view(9, true).lines(5).join("\n");
-        assert!(lines.contains("Pixel") && lines.contains("more") && lines.contains("Zed joined"), "{}", lines);
+        assert!(lines.contains("Other players online") && lines.contains("more") && lines.contains("Zed joined"), "{}", lines);
     }
 
     #[test]

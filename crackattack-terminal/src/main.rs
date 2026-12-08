@@ -618,7 +618,15 @@ struct Driver {
     /// The result of a round kept on screen: its message, the ticks it has been there, and the
     /// duel part of the screen as the round ended (the session moves on to the next round under
     /// it, whose starting boards would replace the final ones in the preview).
-    held: Option<(render::Banner, i32, Option<render::Versus>)>,
+    held: Option<(render::Banner, i32, Option<render::Versus>, Option<FrameData>)>,
+    /// The duel part of the screen at the last tick the round was being played: it is what the
+    /// result shows. Whatever the opponent sends after that (the last pictures of the round, then
+    /// the starting boards of the next one, a moment apart over a network) is not the board the
+    /// round ended with.
+    played: Option<render::Versus>,
+    /// Your own board, score and time at that same tick: the session has already moved on to the
+    /// next round when the result is shown.
+    played_frame: Option<FrameData>,
 }
 
 /// An Enter pressed in the first moments of the result is not an answer to it: the player
@@ -647,6 +655,8 @@ impl Driver {
             interruption: SessionInterruption::None,
             lobby: None,
             held: None,
+            played: None,
+            played_frame: None,
         }
     }
 
@@ -676,7 +686,7 @@ impl Driver {
         let enter = input.pressed_this_frame & INPUT_ADVANCE != 0;
         // Enter closes the result of the round, once it has been there a moment...
         let holding = self.held.is_some();
-        if let Some((_, shown, _)) = &self.held {
+        if let Some((_, shown, _, _)) = &self.held {
             if enter && *shown >= HOLD_MIN_TICKS {
                 self.held = None;
             }
@@ -686,7 +696,7 @@ impl Driver {
             session.signal_local_ready();
         }
 
-        let frame = session.tick(&input);
+        let mut frame = session.tick(&input);
         for event in session.drain_events() {
             if let SessionEvent::RoundEnded { won } = event {
                 self.round_result = Some(won);
@@ -694,23 +704,26 @@ impl Driver {
         }
         let snapshot = session.snapshot();
         let (mut versus, mut banner) = (render::Versus::from_snapshot(&snapshot), render::banner(&snapshot));
+        if self.held.is_none() && snapshot.lifecycle == SessionLifecycle::Playing {
+            self.played = versus.clone();
+            self.played_frame = Some(frame.clone());
+        }
         if self.ai.is_none() {
             let result = snapshot.lifecycle == SessionLifecycle::ShowResult
                 && matches!(snapshot.result, SessionResult::RoundWin | SessionResult::RoundLose);
             if let (None, true, Some(shown)) = (&self.held, result, &banner) {
                 let mut held = shown.clone();
                 held.below.extend([String::new(), "Enter: continue".to_string()]);
-                self.held = Some((held, 0, None));
+                self.held = Some((held, 0, self.played.clone().or_else(|| versus.clone()), self.played_frame.clone()));
             }
-            if let Some((held, shown, kept)) = &mut self.held {
+            if let Some((held, shown, kept, kept_frame)) = &mut self.held {
                 *shown += 1;
                 banner = Some(held.clone());
-                // The boards as the round ended: still followed while the result is the
-                // session's (the opponent's last picture may come a moment after), then frozen.
-                if result || kept.is_none() {
-                    *kept = versus.clone();
-                }
+                // The boards as the round was played, frozen: not what comes after.
                 versus = kept.clone();
+                if let Some(played) = kept_frame {
+                    frame = played.clone();
+                }
             }
         }
         let countdown = render::Countdown::from_snapshot(&snapshot);

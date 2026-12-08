@@ -448,12 +448,15 @@ fn the_lobby_takes_the_logos_place_in_the_panel_and_gives_it_back_at_game_over()
         COMPACT.with(|c| c.set(compact));
         let lobby = Some(lobby_view(3));
         let solo = compose(&frame, false, &Hud { lobby: lobby.clone(), ..Hud::default() });
-        assert!(solo.contains("Online: ") && solo.contains("Pixel") && solo.contains("Rival0") && solo.contains("Zed joined"), "compact={}", compact);
+        assert!(solo.contains("Other players online") && solo.contains("Rival0") && solo.contains("Zed joined"), "compact={}", compact);
+        // Alone on the server: the logo stays, as without a lobby.
+        let alone = Hud { lobby: Some(lobby_view(0)), ..Hud::default() };
+        assert_eq!(compose(&frame, false, &alone), compose(&frame, false, &Hud::default()), "compact={}", compact);
         // Without a lobby, nothing of it, and the logo is there (its first row is blocks).
-        assert!(!compose(&frame, false, &Hud::default()).contains("Online"));
+        assert!(!compose(&frame, false, &Hud::default()).contains("Other players"));
         // The game is lost: the logo comes back to turn into GAME OVER.
         let lost = compose(&frame, false, &Hud { lobby, game_over: Some(0), ..Hud::default() });
-        assert!(!lost.contains("Online"), "compact={}", compact);
+        assert!(!lost.contains("Other players"), "compact={}", compact);
         // A duel keeps its preview; the notice goes under it, the list is not shown.
         let duel = Hud { lobby: Some(lobby_view(3)), versus: Some(Versus::default()), ..Hud::default() };
         let text = compose(&frame, false, &duel);

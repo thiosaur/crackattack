@@ -315,7 +315,7 @@ jobs:
           app, to drag into Applications; the AppImage runs as is (make it executable first).
           Archives: unpack anywhere and run. Your settings and scores are kept in your user folder.
 
-          **Terminal version** (text game, solo only; one executable, run it in a terminal that
+          **Terminal version** (text game: solo, against the computer or against other players; one executable, run it in a terminal that
           supports 256 colors and UTF-8, `--help` lists the options):
 
           | System | Archive |

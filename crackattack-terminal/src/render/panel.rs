@@ -77,9 +77,9 @@ pub(super) fn panel_line(i: usize, lines: usize, frame: &FrameData, hud: &Hud) -
     } else if let (Some(versus), true) = (&hud.versus, i + 1 >= layout.preview && i < layout.preview + super::versus::PREVIEW_LINES) {
         // A duel: the opponent's stack takes the logo's place.
         Some(if i + 1 == layout.preview { versus.title() } else { versus.preview_line(i - layout.preview) })
-    } else if let (Some(lobby), None, None, true) = (&hud.lobby, &hud.versus, hud.game_over, (layout.logo..layout.logo + art().colors.len()).contains(&i)) {
-        // The lobby takes the logo's place while the game is on (the logo comes back to turn
-        // into GAME OVER).
+    } else if let (Some(lobby), None, None, true) = (hud.lobby.as_ref().filter(|l| !l.others.is_empty()), &hud.versus, hud.game_over, (layout.logo..layout.logo + art().colors.len()).contains(&i)) {
+        // When other players are connected, the list takes the logo's place while the game is on
+        // (the logo comes back to turn into GAME OVER, and stays when the player is alone).
         lobby.lines(art().colors.len()).get(i - layout.logo).cloned()
     } else if let (Some(notice), true) = (hud.lobby.as_ref().and_then(|l| l.notice.as_ref().map(|n| (l, n))), hud.versus.is_some() && i == layout.preview + super::versus::PREVIEW_LINES) {
         // In a duel the preview has the logo's place: only the notice, under it.
